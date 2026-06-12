@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文件压缩工具</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <h1 class="logo">📦 文件压缩工具</h1>
+      <div class="header-actions">
+        <label class="theme-switch" title="切换主题">
+          <input type="checkbox" id="themeToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="image">📷 图片压缩</button>
+      <button class="tab" data-tab="video">🎬 视频压缩</button>
+      <button class="tab" data-tab="ppt">📊 PPT压缩</button>
+    </nav>
+
+    <main class="content">
+      <!-- 图片压缩面板 -->
+      <section id="panel-image" class="panel active">
+        <div class="upload-zone" id="imageDropZone">
+          <div class="upload-icon">🖼️</div>
+          <p>拖拽图片到这里，或 <label for="imageInput" class="upload-link">点击选择</label></p>
+          <p class="upload-hint">支持 JPG、PNG、WebP 格式，可多选</p>
+          <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+
+        <div class="settings" id="imageSettings" style="display:none;">
+          <h3>压缩设置</h3>
+          <div class="setting-row">
+            <label>输出格式:</label>
+            <select id="imgOutputFormat">
+              <option value="keep">保持原格式</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp" selected>WebP</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>压缩质量: <span id="imgQualityVal">75</span>%</label>
+            <input type="range" id="imgQuality" min="1" max="100" value="75">
+          </div>
+          <div class="setting-row">
+            <label>最大宽度: <span id="imgMaxWidthVal">1920</span>px</label>
+            <input type="range" id="imgMaxWidth" min="100" max="4000" step="100" value="1920">
+          </div>
+          <div class="setting-row">
+            <label>最大高度: <span id="imgMaxHeightVal">1080</span>px</label>
+            <input type="range" id="imgMaxHeight" min="100" max="4000" step="100" value="1080">
+          </div>
+          <button class="btn-primary" id="imgStartBtn">开始压缩</button>
+          <button class="btn-secondary" id="imgClearBtn">清空</button>
+        </div>
+
+        <div class="results" id="imageResults"></div>
+      </section>
+
+      <!-- 视频压缩面板 -->
+      <section id="panel-video" class="panel">
+        <div class="upload-zone" id="videoDropZone">
+          <div class="upload-icon">🎬</div>
+          <p>拖拽视频到这里，或 <label for="videoInput" class="upload-link">点击选择</label></p>
+          <p class="upload-hint">支持 MP4、WebM、AVI、MOV 格式</p>
+          <input type="file" id="videoInput" accept="video/mp4,video/webm,video/avi,video/quicktime,video/x-msvideo" hidden>
+        </div>
+
+        <div class="settings" id="videoSettings" style="display:none;">
+          <h3>压缩设置</h3>
+          <div class="setting-row">
+            <label>分辨率:</label>
+            <select id="vidResolution">
+              <option value="keep">保持原始</option>
+              <option value="1280:720">720p (1280×720)</option>
+              <option value="854:480">480p (854×480)</option>
+              <option value="640:360">360p (640×360)</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>帧率: <span id="vidFpsVal">原始</span></label>
+            <select id="vidFps">
+              <option value="keep">保持原始</option>
+              <option value="30">30 fps</option>
+              <option value="24">24 fps</option>
+              <option value="15">15 fps</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>码率:</label>
+            <select id="vidBitrate">
+              <option value="keep">自动</option>
+              <option value="1000k">1000 kbps</option>
+              <option value="750k">750 kbps</option>
+              <option value="500k">500 kbps</option>
+              <option value="250k">250 kbps</option>
+            </select>
+          </div>
+          <div class="progress-container" id="vidProgressContainer" style="display:none;">
+            <div class="progress-bar">
+              <div class="progress-fill" id="vidProgressFill"></div>
+            </div>
+            <span class="progress-text" id="vidProgressText">0%</span>
+          </div>
+          <button class="btn-primary" id="vidStartBtn">开始压缩</button>
+          <button class="btn-secondary" id="vidClearBtn">清空</button>
+        </div>
+
+        <div class="results" id="videoResults"></div>
+      </section>
+
+      <!-- PPT压缩面板 -->
+      <section id="panel-ppt" class="panel">
+        <div class="upload-zone" id="pptDropZone">
+          <div class="upload-icon">📊</div>
+          <p>拖拽 PPT 文件到这里，或 <label for="pptInput" class="upload-link">点击选择</label></p>
+          <p class="upload-hint">支持 .pptx 格式</p>
+          <input type="file" id="pptInput" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+        </div>
+
+        <div id="pptAnalysis" style="display:none;">
+          <div class="ppt-header">
+            <div class="ppt-info">
+              <h3 id="pptFileName">文件名</h3>
+              <p>原始大小: <strong id="pptOrigSize">0</strong></p>
+            </div>
+            <div class="ppt-target">
+              <label>目标大小: </label>
+              <input type="number" id="pptTargetSize" min="0" step="0.1" placeholder="MB">
+              <button class="btn-primary btn-sm" id="pptAutoBtn">自动压缩</button>
+            </div>
+          </div>
+
+          <div class="ppt-mode-toggle">
+            <button class="tab active" data-pptmode="select">选择压缩</button>
+            <button class="tab" data-pptmode="auto">智能压缩</button>
+          </div>
+
+          <div class="ppt-media-list" id="pptMediaList"></div>
+
+          <div class="ppt-actions">
+            <div class="progress-container" id="pptProgressContainer" style="display:none;">
+              <div class="progress-bar">
+                <div class="progress-fill" id="pptProgressFill"></div>
+              </div>
+              <span class="progress-text" id="pptProgressText">准备中...</span>
+            </div>
+            <button class="btn-primary" id="pptStartBtn">开始压缩</button>
+            <button class="btn-secondary" id="pptClearBtn">清空</button>
+          </div>
+
+          <div class="results" id="pptResults"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>所有文件处理均在浏览器本地完成，不会上传到任何服务器</p>
+    </footer>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/image-compress.js"></script>
+  <script src="js/video-compress.js"></script>
+  <script src="js/ppt-compress.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
